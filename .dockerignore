@@ -1,0 +1,13 @@
+# Keep the Docker build context small and reproducible.
+.venv/
+__pycache__/
+*.py[cod]
+db.sqlite3
+data/
+media/
+staticfiles/
+test-results/
+uploads/
+.git/
+.env
+.DS_Store

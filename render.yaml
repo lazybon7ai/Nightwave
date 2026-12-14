@@ -1,0 +1,22 @@
+# Render Blueprint — deploy Nightwave as a free Docker web service.
+# In Render: New → Blueprint → connect this repository.
+services:
+  - type: web
+    name: nightwave
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health/
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: NIGHTWAVE_EXPIRY_MINUTES
+        value: "60"
+      - key: NIGHTWAVE_RATE_LIMIT
+        value: "3"
+      # No hostname setup needed: settings.py reads RENDER_EXTERNAL_HOSTNAME,
+      # which Render sets automatically, and trusts its https origin for CSRF.

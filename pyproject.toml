@@ -1,0 +1,14 @@
+[project]
+name = "nightwave"
+version = "0.1.0"
+description = "A focused web experience for turning permitted video into audio."
+requires-python = ">=3.11"
+dependencies = [
+    "django>=5.2,<5.3",
+    "gunicorn>=23.0.0",
+    "whitenoise>=6.8.2",
+    "yt-dlp>=2025.1.15",
+]
+
+[tool.uv]
+package = false
