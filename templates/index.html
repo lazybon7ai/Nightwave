@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="kicker">A small converter for the night shift</p>
+    <h1>Keep the sound.<br><span class="headline-soft">Lose the video.</span></h1>
+    <p class="lede">Nightwave pulls the audio out of a video you're allowed to use and hands you a clean MP3, WAV, FLAC, or M4A file.</p>
+    <p class="source-line">Built for links from YouTube, Vimeo, SoundCloud, Archive.org, and Wikimedia Commons — plus direct media files from approved hosts.</p>
+    <div class="limit-rail" aria-label="Current limits">
+      <span><strong>{{ max_duration_minutes }} min</strong> per source</span>
+      <span><strong>{{ max_download_mb }} MB</strong> download cap</span>
+      <span><strong>{{ expiry_minutes }} min</strong> download window</span>
+    </div>
+  </div>
+
+  <div class="hero-deck">
+    <div class="deck-glow" aria-hidden="true"></div>
+    <section class="deck" id="converter" aria-labelledby="deck-title">
+      <div class="deck-top">
+        <div>
+          <p class="panel-label" id="deck-title">Conversion deck</p>
+          <p class="deck-sub">One link in. One audio file out.</p>
+        </div>
+        <span class="status-light" data-status-light><i aria-hidden="true"></i><span data-status-text>Ready</span></span>
+      </div>
+
+      <div class="wave-stage" aria-hidden="true">
+        <div class="waveform" data-waveform></div>
+        <div class="wave-readout">
+          <span data-readout>standby</span>
+          <span data-timer>00:00</span>
+        </div>
+      </div>
+
+      <form id="convert-form" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="demo" id="demo-value" value="false">
+
+        <div class="field">
+          <div class="field-head">
+            <label for="source-url">Video link</label>
+            <button type="button" class="paste-button" id="paste-button">Paste</button>
+          </div>
+          <input
+            type="url"
+            id="source-url"
+            name="url"
+            placeholder="https://www.youtube.com/watch?v=…"
+            autocomplete="off"
+            spellcheck="false"
+            inputmode="url"
+          >
+          <p class="field-hint" id="url-hint">Use a public link, or try the demo below. The source must be one you're permitted to convert.</p>
+        </div>
+
+        <div class="demo-line">
+          <button type="button" class="demo-button" id="demo-button">
+            <span class="demo-icon" aria-hidden="true">▶</span>
+            Try the 12-second demo
+          </button>
+          <span class="demo-selected" id="demo-selected" hidden>
+            Demo clip selected
+            <button type="button" id="demo-clear" aria-label="Remove demo clip">×</button>
+          </span>
+        </div>
+
+        <fieldset class="field field-set">
+          <legend>Output format</legend>
+          <div class="format-grid" role="radiogroup" aria-label="Output format">
+            {% for key, option in format_options.items %}
+            <label class="format-card">
+              <input type="radio" name="format" value="{{ key }}" {% if key == "mp3" %}checked{% endif %}>
+              <span class="format-name">{{ option.label }}</span>
+              <span class="format-desc">{{ option.description }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <fieldset class="field field-set quality-field">
+          <legend>Quality</legend>
+          <div class="quality-list" id="quality-list" role="radiogroup" aria-label="Audio quality">
+            {% for quality in format_options.mp3.qualities %}
+            <label class="quality-pill">
+              <input type="radio" name="quality" value="{{ quality.value }}" {% if quality.value == format_options.mp3.default_quality %}checked{% endif %}>
+              <span>{{ quality.label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+          <p class="field-hint">Higher bitrate means a larger file. It can't restore detail the source doesn't have.</p>
+        </fieldset>
+
+        <label class="rights-check">
+          <input type="checkbox" id="rights" name="rights">
+          <span>I have the right to convert this media.</span>
+        </label>
+
+        <button type="submit" class="convert-button" id="convert-button">
+          <span class="convert-label">Convert to audio</span>
+          <span class="convert-spinner" aria-hidden="true"></span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4 10h11M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+      </form>
+
+      <section class="job-panel" id="job-panel" aria-live="polite" hidden>
+        <div class="job-head">
+          <div>
+            <p class="panel-label">Conversion status</p>
+            <h2 class="job-title" id="job-title">Getting ready</h2>
+          </div>
+          <span class="job-state" id="job-state">Queued</span>
+        </div>
+
+        <ol class="steps" id="steps">
+          <li class="step" data-step="fetching">
+            <span class="step-dot" aria-hidden="true"></span>
+            <span class="step-copy"><strong>Get the source</strong><small>Check the link and pull the media</small></span>
+          </li>
+          <li class="step" data-step="converting">
+            <span class="step-dot" aria-hidden="true"></span>
+            <span class="step-copy"><strong>Convert the audio</strong><small>Extract and encode with FFmpeg</small></span>
+          </li>
+          <li class="step" data-step="finishing">
+            <span class="step-dot" aria-hidden="true"></span>
+            <span class="step-copy"><strong>Prepare the download</strong><small>Check the size and publish the file</small></span>
+          </li>
+        </ol>
+
+        <div class="job-error" id="job-error" hidden></div>
+
+        <div class="result" id="result" hidden>
+          <div class="result-main">
+            <span class="result-format" id="result-format">MP3</span>
+            <div class="result-copy">
+              <p class="result-name" id="result-name">nightwave.mp3</p>
+              <p class="result-meta" id="result-meta">—</p>
+            </div>
+          </div>
+          <a class="download-button" id="download-link" href="#" download>
+            Download audio
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 15.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <button type="button" class="text-button" id="reset-button">Convert another</button>
+        </div>
+      </section>
+    </section>
+  </div>
+</section>
+
+<section class="section how" id="how-it-works">
+  <div class="section-heading">
+    <p class="kicker">How it works</p>
+    <h2>Four moves, one clean file.</h2>
+    <p>The slow part happens on the server. The browser only sends a link and watches the status.</p>
+  </div>
+  <ol class="step-grid">
+    <li>
+      <span class="step-number">01</span>
+      <h3>Add a link</h3>
+      <p>Paste a public video URL. Nightwave checks the host and refuses private or unsupported addresses.</p>
+    </li>
+    <li>
+      <span class="step-number">02</span>
+      <h3>Choose the sound</h3>
+      <p>Pick MP3, M4A, WAV, or FLAC. Bitrate choices appear only when the format uses one.</p>
+    </li>
+    <li>
+      <span class="step-number">03</span>
+      <h3>Let FFmpeg work</h3>
+      <p>yt-dlp fetches the media where permitted, then FFmpeg extracts the first audio stream and encodes it.</p>
+    </li>
+    <li>
+      <span class="step-number">04</span>
+      <h3>Take the file</h3>
+      <p>The finished audio is held temporarily. Download it before the {{ expiry_minutes }}-minute window closes.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="section limits" id="limits">
+  <div class="limits-copy">
+    <p class="kicker">Guardrails</p>
+    <h2>A converter with manners.</h2>
+    <p>Nightwave is deliberately small. It won't bypass DRM, paywalls, private-content controls, or a platform's access rules. Source quality sets the ceiling for the output.</p>
+  </div>
+  <div class="limit-list">
+    <div class="limit-item">
+      <span class="limit-mark" aria-hidden="true">01</span>
+      <div>
+        <h3>Only permitted media</h3>
+        <p>You confirm you have the right to convert each link. The allowlist keeps the server away from private network addresses.</p>
+      </div>
+    </div>
+    <div class="limit-item">
+      <span class="limit-mark" aria-hidden="true">02</span>
+      <div>
+        <h3>Temporary by default</h3>
+        <p>Output files are removed after {{ expiry_minutes }} minutes. Expired files are cleaned up when a new job starts.</p>
+      </div>
+    </div>
+    <div class="limit-item">
+      <span class="limit-mark" aria-hidden="true">03</span>
+      <div>
+        <h3>Small on purpose</h3>
+        <p>Sources are capped at {{ max_duration_minutes }} minutes and {{ max_download_mb }} MB. The demo allows three conversions per ten minutes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <p class="kicker">Under the hood</p>
+  <p class="closing-line">Django handles the request. SQLite remembers the job. yt-dlp fetches the source. FFmpeg does the listening.</p>
+  <a class="closing-link" href="#converter">Back to the deck <span aria-hidden="true">↗</span></a>
+</section>
+
+{{ format_options|json_script:"format-options" }}
+{% endblock %}

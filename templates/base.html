@@ -1,0 +1,48 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b10">
+  <meta name="description" content="Nightwave turns video you're allowed to use into clean MP3, WAV, FLAC, or M4A audio.">
+  <title>{% block title %}Nightwave — keep the sound{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..650&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23070b10'/><path d='M7 20c2.5 0 2.5-8 5-8s2.5 8 5 8 2.5-8 5-8 2.5 8 5 8' fill='none' stroke='%23f2b35c' stroke-width='2' stroke-linecap='round'/></svg>">
+</head>
+<body>
+  <a class="skip-link" href="#converter">Skip to converter</a>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Nightwave home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none">
+          <rect x=".75" y=".75" width="34.5" height="34.5" rx="10" stroke="currentColor" stroke-opacity=".22"/>
+          <path d="M7 22.5c2.4 0 2.4-9 4.8-9s2.4 9 4.8 9 2.4-9 4.8-9 2.4 9 4.8 9 2.4-9 4.8-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-word">nightwave</span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="#how-it-works">How it works</a>
+      <a href="#limits">Limits</a>
+      <a class="nav-cta" href="#converter">Convert a link</a>
+    </nav>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>Nightwave is a learning project. Convert only media you own or have permission to use.</p>
+      <p class="footer-tech">Django · yt-dlp · FFmpeg · SQLite</p>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>
